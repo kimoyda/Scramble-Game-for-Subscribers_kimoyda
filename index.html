@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scramble Game</title>
+    <style>
+        :root {
+            --jungle-dark: #08351e;
+            --jungle: #126b3a;
+            --leaf: #20a65a;
+            --leaf-light: #86d65a;
+            --sun: #ffe680;
+            --wood: #7b4a20;
+            --cream: #fff7d6;
+            --panel: rgba(255, 255, 235, 0.96);
+            --orange: #ff9f1c;
+            --coral: #ff6b4a;
+            --blue: #1982c4;
+            --red: #e63946;
+            --shadow: rgba(5, 28, 14, 0.35);
+            --text: #17351f;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body { width: 100%; height: 100%; }
+
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            color: white;
+            background: #105b34;
+        }
+
+        /* Static jungle background: no moving background animation, no external images. */
+        #jungle-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -5;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 50% 5%, rgba(255, 236, 145, 0.78) 0 9%, rgba(255,236,145,0.22) 10% 18%, transparent 19%),
+                linear-gradient(180deg, #7ad36d 0%, #2d9650 36%, #0b5631 100%);
+        }
+
+        #jungle-bg::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 8% 15%, rgba(10, 86, 43, 0.88) 0 12%, transparent 13%),
+                radial-gradient(ellipse at 24% 8%, rgba(13, 105, 50, 0.82) 0 11%, transparent 12%),
+                radial-gradient(ellipse at 72% 12%, rgba(11, 94, 44, 0.86) 0 12%, transparent 13%),
+                radial-gradient(ellipse at 91% 18%, rgba(8, 74, 36, 0.90) 0 14%, transparent 15%),
+                linear-gradient(90deg, transparent 0 8%, rgba(74, 42, 20, .45) 8.5% 10%, transparent 10.5% 23%, rgba(74,42,20,.5) 23.5% 25%, transparent 25.5% 73%, rgba(74,42,20,.45) 73.5% 75%, transparent 75.5% 90%, rgba(74,42,20,.5) 90.5% 92%, transparent 92.5%);
+            opacity: 0.95;
+        }
+
+        #jungle-bg::after {
+            content: "";
+            position: absolute;
+            left: -5%; right: -5%; bottom: -5px;
+            height: 34%;
+            background:
+                radial-gradient(ellipse at 5% 100%, #07351f 0 22%, transparent 23%),
+                radial-gradient(ellipse at 16% 100%, #0d482b 0 24%, transparent 25%),
+                radial-gradient(ellipse at 31% 100%, #07351f 0 23%, transparent 24%),
+                radial-gradient(ellipse at 45% 100%, #0d512f 0 25%, transparent 26%),
+                radial-gradient(ellipse at 58% 100%, #083b23 0 22%, transparent 23%),
+                radial-gradient(ellipse at 74% 100%, #0f5733 0 26%, transparent 27%),
+                radial-gradient(ellipse at 90% 100%, #07351f 0 24%, transparent 25%);
+            filter: drop-shadow(0 -6px 14px rgba(0,0,0,.18));
+        }
+
+        .page {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 1000;
+            background: linear-gradient(180deg, rgba(2, 45, 24, .15), rgba(2, 24, 13, .50));
+        }
+        .page.active { display: flex; }
+
+        .screen-card {
+            width: min(980px, 96vw);
+            max-height: 92vh;
+            overflow-y: auto;
+            background: var(--panel);
+            color: var(--text);
+            border: 4px solid rgba(255, 230, 128, .95);
+            border-radius: 28px;
+            box-shadow: 0 22px 60px rgba(0,0,0,.35);
+            padding: clamp(18px, 3vw, 34px);
+            position: relative;
+        }
+
+        .screen-card::before, .screen-card::after {
+            content: "🍃";
+            position: absolute;
+            top: -20px;
+            font-size: 2.7rem;
+            filter: drop-shadow(0 4px 3px rgba(0,0,0,.18));
+        }
+        .screen-card::before { left: 22px; transform: rotate(-20deg); }
+        .screen-card::after { right: 22px; transform: rotate(20deg); }
+
+        .main-card {
+            text-align: center;
+            max-width: 720px;
+        }
+
+        .game-title {
+            font-size: clamp(2.6rem, 9vw, 5.6rem);
+            color: #fff4a3;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 6px 0 #8c571c, 0 14px 28px rgba(0,0,0,.38);
+            margin-bottom: 10px;
+            line-height: 1;
+        }
+
+        .subtitle {
+            color: #ecffe8;
+            font-weight: 800;
+            font-size: clamp(1rem, 3vw, 1.25rem);
+            text-shadow: 0 3px 8px rgba(0,0,0,.38);
+            margin-bottom: 18px;
+        }
+
+        .menu-card-inner {
+            background: rgba(8, 73, 38, .88);
+            border: 3px solid rgba(255,255,255,.35);
+            border-radius: 26px;
+            padding: clamp(18px, 4vw, 34px);
+        }
+
+        .button-stack { display: grid; gap: 14px; margin-top: 20px; }
+
+        .main-credit {
+            margin-top: 14px;
+            color: #fff4a3;
+            font-weight: 900;
+            font-size: clamp(0.9rem, 2.4vw, 1.05rem);
+            line-height: 1.35;
+            text-shadow: 0 3px 8px rgba(0,0,0,.42);
+            background: rgba(255,255,255,.10);
+            border: 2px solid rgba(255, 230, 128, .55);
+            border-radius: 14px;
+            padding: 10px 12px;
+        }
+
+        button, select, input, textarea {
+            font-family: inherit;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 16px;
+            padding: 13px 18px;
+            font-weight: 900;
+            font-size: 1.05rem;
+            cursor: pointer;
+            box-shadow: 0 7px 0 rgba(0,0,0,.22), 0 13px 20px rgba(0,0,0,.12);
+            transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+            min-height: 48px;
+        }
+        .btn:hover, .btn:focus-visible { transform: translateY(-2px); filter: brightness(1.05); }
+        .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.22); }
+        .btn-primary { background: linear-gradient(180deg, #ffd166, #ff9f1c); color: #3d2600; }
+        .btn-green { background: linear-gradient(180deg, #9fff75, #28b35f); color: #06351c; }
+        .btn-blue { background: linear-gradient(180deg, #7bdff2, #1982c4); color: white; }
+        .btn-red { background: linear-gradient(180deg, #ff8d79, #e63946); color: white; }
+        .btn-dark { background: linear-gradient(180deg, #286144, #123620); color: white; }
+        .btn-light { background: linear-gradient(180deg, #fffef3, #f6e9aa); color: #184421; }
+        .btn-small { padding: 8px 10px; min-height: 36px; font-size: .86rem; border-radius: 11px; }
+        .btn-wide { width: 100%; }
+
+        .panel-heading {
+            text-align: center;
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            color: var(--jungle-dark);
+            margin-bottom: 8px;
+        }
+
+        .panel-note {
+            background: #ecffd7;
+            border-left: 8px solid var(--leaf);
+            border-radius: 14px;
+            padding: 13px 15px;
+            margin: 14px 0;
+            line-height: 1.45;
+            font-weight: 650;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 14px;
+        }
+        .form-full { grid-column: 1 / -1; }
+        label { display: block; font-weight: 900; margin-bottom: 7px; color: var(--jungle-dark); }
+
+        input, select, textarea {
+            width: 100%;
+            border: 2px solid #a7d476;
+            background: #fffff7;
+            border-radius: 13px;
+            padding: 12px;
+            font-size: 1rem;
+            outline: none;
+        }
+        textarea { min-height: 150px; resize: vertical; line-height: 1.4; }
+        input:focus, select:focus, textarea:focus { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(255,159,28,.18); }
+
+        .class-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+        .class-item {
+            background: #fffceb;
+            border: 2px solid #d6c66a;
+            border-radius: 18px;
+            padding: 13px;
+            box-shadow: 0 7px 20px rgba(0,0,0,.08);
+        }
+        .class-item.selected { border-color: #1d9a52; box-shadow: 0 0 0 4px rgba(41, 179, 95, .20); }
+        .class-title { font-size: 1.1rem; font-weight: 1000; color: #0a4c2b; margin-bottom: 4px; }
+        .class-meta { font-size: .92rem; color: #39513b; line-height: 1.4; }
+        .class-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+
+        .message {
+            min-height: 28px;
+            text-align: center;
+            font-weight: 900;
+            color: #8a3b00;
+            margin-top: 10px;
+        }
+
+        .how-content {
+            line-height: 1.65;
+            font-size: 1rem;
+        }
+        .how-content h3 { color: #0d5d33; margin-top: 16px; margin-bottom: 5px; font-size: 1.25rem; }
+        .how-content ul, .how-content ol { padding-left: 24px; }
+        .how-content li { margin: 4px 0; }
+
+        .game-shell {
+            height: 100vh;
+            display: none;
+            flex-direction: column;
+            position: relative;
+            z-index: 1;
+        }
+        .game-shell.active { display: flex; }
+
+        .game-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 12px clamp(12px, 3vw, 28px);
+            background: rgba(2, 48, 25, 0.82);
+            border-bottom: 3px solid rgba(255, 230, 128, .7);
+            backdrop-filter: blur(4px);
+        }
+        .game-header-title h1 {
+            font-size: clamp(1.1rem, 3vw, 1.8rem);
+            color: #ffe680;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .social-credits { font-size: .82rem; color: rgba(255,255,255,.88); }
+        .game-controls-top { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+        header.game-status {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+            padding: 12px clamp(10px, 2vw, 22px);
+            background: rgba(7, 61, 32, .75);
+            border-bottom: 1px solid rgba(255,255,255,.22);
+        }
+
+        .team-container {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 6px 2px;
+        }
+        .team-card {
+            background: rgba(255, 252, 225, 0.90);
+            color: #164223;
+            padding: 9px 12px;
+            border-radius: 15px;
+            text-align: center;
+            min-width: 116px;
+            border: 3px solid rgba(255,255,255,.85);
+            transition: transform 0.25s, background 0.25s, box-shadow .25s;
+            box-shadow: 0 6px 12px rgba(0,0,0,.14);
+        }
+        .team-card.active-turn {
+            background: #ffe680;
+            transform: scale(1.05);
+            border-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(255,230,128,.28), 0 0 18px #ffe680;
+        }
+        .score-val { font-size: 1.65rem; font-weight: 1000; display: block; color: #0e542f; }
+        .score-tools { display:flex; gap:5px; justify-content:center; margin-top:5px; }
+        .btn-score { width: 25px; height: 25px; border-radius: 50%; padding: 0; min-height: 25px; font-weight: 1000; }
+
+        .timer-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .timer-circle {
+            width: 82px;
+            height: 82px;
+            background: #fffdf0;
+            color: #d63d24;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 1000;
+            border: 6px solid var(--orange);
+            box-shadow: inset 0 -6px 0 rgba(0,0,0,.08), 0 8px 18px rgba(0,0,0,.20);
+        }
+        .round-info { font-size: .88rem; font-weight: 900; color: #fff9be; text-align: center; }
+
+        #game-arena {
+            flex: 1;
+            position: relative;
+            margin: clamp(8px, 2vw, 18px);
+            border: 4px solid rgba(255, 230, 128, .70);
+            border-radius: 24px;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 20% 18%, rgba(255,255,255,.20), transparent 24%),
+                linear-gradient(180deg, rgba(31, 136, 61, .72), rgba(7, 74, 38, .78));
+            box-shadow: inset 0 0 45px rgba(6, 39, 21, .42), 0 12px 35px rgba(0,0,0,.18);
+            min-height: 300px;
+        }
+        #game-arena::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                repeating-linear-gradient(120deg, rgba(255,255,255,.05) 0 2px, transparent 2px 34px),
+                radial-gradient(ellipse at 10% 98%, rgba(7, 50, 29, .55) 0 15%, transparent 16%),
+                radial-gradient(ellipse at 88% 100%, rgba(4, 43, 25, .50) 0 18%, transparent 19%);
+            pointer-events: none;
+        }
+
+        .arena-hint {
+            position: absolute;
+            left: 14px;
+            top: 12px;
+            right: 14px;
+            text-align: center;
+            color: rgba(255,255,255,.90);
+            font-weight: 900;
+            text-shadow: 0 2px 8px rgba(0,0,0,.34);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .word-bubble {
+            position: absolute;
+            background: #fffbe4;
+            color: #123d24;
+            padding: 12px 22px;
+            border-radius: 999px;
+            font-size: clamp(1.15rem, 3vw, 1.75rem);
+            font-weight: 1000;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.22), inset 0 -4px 0 rgba(22,80,35,.10);
+            border: 3px solid rgba(255, 214, 102, .92);
+            will-change: transform;
+            z-index: 4;
+            touch-action: none;
+        }
+        .word-bubble:active { cursor: grabbing; }
+
+        .answer-zone {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 10px;
+            align-items: center;
+            padding: 12px clamp(10px, 2vw, 22px) 18px;
+            background: rgba(4, 42, 24, .86);
+            border-top: 3px solid rgba(255, 230, 128, .7);
+        }
+        .answer-label {
+            grid-column: 1 / -1;
+            color: #fff6b1;
+            font-weight: 900;
+            font-size: .98rem;
+        }
+        #answer-input {
+            font-size: 1.15rem;
+            padding: 14px;
+            border-color: #ffe680;
+        }
+
+        #feedback {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(.95);
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            font-weight: 1000;
+            display: none;
+            z-index: 1500;
+            text-align: center;
+            text-shadow: 3px 3px 15px rgba(0,0,0,0.55);
+            background: rgba(3, 38, 21, .78);
+            padding: 18px 26px;
+            border-radius: 24px;
+            border: 4px solid rgba(255,255,255,.6);
+            animation: feedbackPop .45s ease both;
+        }
+        @keyframes feedbackPop {
+            from { transform: translate(-50%, -50%) scale(.72); opacity: 0; }
+            to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        #game-over-view {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: rgba(7, 54, 31, .94);
+            z-index: 20;
+            padding: 20px;
+        }
+        #game-over-view h1 { font-size: clamp(2.4rem, 8vw, 5rem); color: #ffe680; text-shadow: 0 7px 18px rgba(0,0,0,.45); }
+        #winner-text { font-size: clamp(1.1rem, 4vw, 1.8rem); margin: 20px 0; font-weight: 900; line-height: 1.45; }
+
+        .empty-state {
+            text-align: center;
+            padding: 14px;
+            color: #526b55;
+            font-weight: 800;
+            background: #f6ffe9;
+            border-radius: 15px;
+            border: 2px dashed #9fca77;
+        }
+
+        @media (max-width: 760px) {
+            body { overflow: auto; }
+            .game-shell { min-height: 100vh; height: auto; }
+            .game-header-top, header.game-status, .answer-zone { grid-template-columns: 1fr; flex-direction: column; }
+            .game-header-top { align-items: stretch; text-align: center; }
+            .game-controls-top { justify-content: center; }
+            header.game-status { grid-template-columns: 1fr; }
+            .timer-block { order: -1; }
+            .team-container { justify-content: flex-start; }
+            .answer-zone { grid-template-columns: 1fr; }
+            .form-grid { grid-template-columns: 1fr; }
+            #game-arena { min-height: 380px; }
+            .page { align-items: flex-start; overflow-y: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div id="jungle-bg" aria-hidden="true"></div>
+
+    <!-- Main Page -->
+    <section id="main-page" class="page active">
+        <div class="main-card">
+            <div class="menu-card-inner">
+                <h1 class="game-title">Scramble Game</h1>
+                <p class="subtitle">A classroom sentence unscramble game for teams</p>
+                <div class="button-stack">
+                    <button class="btn btn-primary btn-wide" onclick="playGameFromMain()">▶ Play Game</button>
+                    <button class="btn btn-green btn-wide" onclick="openTeacherPanel()">⚙ Teacher Panel</button>
+                    <button class="btn btn-blue btn-wide" onclick="showPage('how-page')">📘 How to Play</button>
+                </div>
+                <p class="main-credit">Designed by Kim Oyda (Fb: Kim Oyda | Tiktok: @kimoyda456)</p>
+                <p id="main-message" class="message" aria-live="polite"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Teacher Panel -->
+    <section id="teacher-page" class="page">
+        <div class="screen-card">
+            <h2 class="panel-heading">🌿 Teacher Panel</h2>
+            <div class="panel-note">
+                Create up to <strong>6 classes</strong>. Each class saves its own sentences, timer, and number of teams. Select one saved class before playing.
+            </div>
+
+            <div id="saved-class-list" class="class-list"></div>
+
+            <h3 id="form-title" style="color:#0d5d33; margin-top:16px;">Add New Class</h3>
+            <div class="form-grid">
+                <div>
+                    <label for="class-name-input">Class Name</label>
+                    <input id="class-name-input" type="text" maxlength="40" placeholder="Example: Grade 4 - English">
+                </div>
+                <div>
+                    <label for="team-count-select">Number of Teams</label>
+                    <select id="team-count-select">
+                        <option value="1">1 Team</option>
+                        <option value="2" selected>2 Teams</option>
+                        <option value="3">3 Teams</option>
+                        <option value="4">4 Teams</option>
+                        <option value="5">5 Teams</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="time-limit-input">Timer per Turn (seconds)</label>
+                    <input id="time-limit-input" type="number" value="30" min="5" max="300">
+                </div>
+                <div>
+                    <label for="selected-after-save">Use this class after saving?</label>
+                    <select id="selected-after-save">
+                        <option value="yes" selected>Yes, select this class</option>
+                        <option value="no">No, just save it</option>
+                    </select>
+                </div>
+                <div class="form-full">
+                    <label for="sentences-input">Sentences to Unscramble (one sentence per line)</label>
+                    <textarea id="sentences-input" placeholder="Example:\nThe tiger sleeps under the tree.\nMonkeys jump from branch to branch.\nThe jungle is full of green leaves."></textarea>
+                </div>
+            </div>
+
+            <div class="button-stack" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                <button class="btn btn-primary" onclick="saveClassFromForm()">💾 Save Class</button>
+                <button class="btn btn-light" onclick="clearClassForm()">＋ Clear Form</button>
+                <button class="btn btn-dark" onclick="showPage('main-page')">⬅ Back to Main Page</button>
+            </div>
+            <p id="teacher-message" class="message" aria-live="polite"></p>
+        </div>
+    </section>
+
+    <!-- How to Play -->
+    <section id="how-page" class="page">
+        <div class="screen-card">
+            <h2 class="panel-heading">📘 How to Play</h2>
+            <div class="how-content">
+                <h3>Purpose of the Game</h3>
+                <p><strong>Scramble Game</strong> helps students practice sentence order, grammar, reading, teamwork, and quick thinking. Teams look at scrambled words and try to rebuild the correct sentence.</p>
+
+                <h3>Teacher Setup</h3>
+                <ol>
+                    <li>Open the <strong>Teacher Panel</strong> from the main page.</li>
+                    <li>Create a class name, such as Grade 3 English or Science Review.</li>
+                    <li>Add sentences, with one complete sentence per line. These sentences will be used in the game.</li>
+                    <li>Choose the number of teams from <strong>1 to 5 teams</strong>.</li>
+                    <li>Set the timer for each team’s turn.</li>
+                    <li>Click <strong>Save Class</strong>. The setup is saved in the browser using localStorage.</li>
+                </ol>
+
+                <h3>Class Limit and Saved Classes</h3>
+                <ul>
+                    <li>The teacher can create up to <strong>6 classes only</strong>.</li>
+                    <li>Each saved class keeps its class name, sentences, timer, team number, and selected status.</li>
+                    <li>Saved classes remain available after refreshing, closing, and reopening the browser on the same device.</li>
+                    <li>The teacher can edit, delete, or select a saved class anytime.</li>
+                </ul>
+
+                <h3>Starting the Game</h3>
+                <p>Before playing, the teacher must select a saved class. If the player clicks <strong>Play Game</strong> without a saved selected class or without sentences, the game will ask the teacher to set up the game first.</p>
+
+                <h3>Gameplay Mechanics</h3>
+                <ul>
+                    <li>The selected class provides all sentences for the game.</li>
+                    <li>For each round, one sentence is chosen in order and its words appear scrambled as floating word tiles.</li>
+                    <li>The current team is shown clearly on the scoreboard.</li>
+                    <li>Teams take turns. After each sentence, the next team plays.</li>
+                    <li>The active team types the correct sentence in the answer box and clicks <strong>Submit Answer</strong>.</li>
+                    <li>Capital letters and ending punctuation are not required, but the word order must match the correct sentence.</li>
+                    <li>If the timer reaches zero before a correct answer is submitted, the turn ends and the game moves to the next team and sentence.</li>
+                </ul>
+
+                <h3>Scoring System</h3>
+                <ul>
+                    <li>A correct answer earns <strong>10 points</strong> for the active team.</li>
+                    <li>An incorrect answer earns <strong>0 points</strong>.</li>
+                    <li>Teachers may use the small + and − buttons on each team card to manually adjust scores when needed.</li>
+                    <li>After all sentences are used, the team with the highest score wins.</li>
+                    <li>If teams have the same highest score, the game announces all tied teams as winners.</li>
+                </ul>
+
+                <h3>Classroom Reminders</h3>
+                <ul>
+                    <li>Only the active team should answer during its turn.</li>
+                    <li>Students should speak respectfully and help their teammates.</li>
+                    <li>Teachers can decide whether spelling help, hints, or repeated attempts are allowed.</li>
+                    <li>Use shorter sentences for younger learners and longer sentences for advanced learners.</li>
+                </ul>
+            </div>
+            <div class="button-stack" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top:20px;">
+                <button class="btn btn-primary" onclick="playGameFromMain()">▶ Play Game</button>
+                <button class="btn btn-green" onclick="openTeacherPanel()">⚙ Teacher Panel</button>
+                <button class="btn btn-dark" onclick="showPage('main-page')">⬅ Back to Main Page</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Game -->
+    <div id="game-shell" class="game-shell">
+        <div class="game-header-top">
+            <div class="game-header-title">
+                <h1>Scramble Game</h1>
+                <div class="social-credits">Designed for classroom smart boards, laptops, tablets, and phones</div>
+            </div>
+            <div class="game-controls-top">
+                <button class="btn btn-small btn-light" onclick="confirmBackToMain()">Main Page</button>
+                <button class="btn btn-small btn-green" onclick="openTeacherPanelFromGame()">Teacher Panel</button>
+                <button class="btn btn-small btn-red" onclick="resetCurrentGame()">Reset Game</button>
+            </div>
+        </div>
+
+        <header class="game-status">
+            <div id="scoreboard" class="team-container"></div>
+            <div class="timer-block">
+                <div class="timer-circle" id="timer">0</div>
+                <div id="round-info" class="round-info">Round 0 of 0</div>
+            </div>
+        </header>
+
+        <main id="game-arena">
+            <div id="arena-hint" class="arena-hint">Look at the scrambled words. Type the correct sentence below.</div>
+            <div id="game-over-view">
+                <h1>🏆 GAME OVER</h1>
+                <div id="winner-text"></div>
+                <div class="button-stack" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); width:min(520px, 95%);">
+                    <button class="btn btn-primary" onclick="playGameFromMain()">Play Again</button>
+                    <button class="btn btn-dark" onclick="confirmBackToMain()">Main Page</button>
+                </div>
+            </div>
+        </main>
+
+        <section class="answer-zone">
+            <div id="active-team-prompt" class="answer-label">TEAM 1: Unscramble the sentence.</div>
+            <input type="text" id="answer-input" placeholder="Type the correct sentence here..." autocomplete="off">
+            <button class="btn btn-primary" onclick="checkTurnAnswer()">Submit Answer</button>
+            <button class="btn btn-blue" onclick="nextRound(false, true)">Next Turn</button>
+        </section>
+    </div>
+
+    <div id="feedback"></div>
+
+    <script>
+        const STORAGE_KEY = 'scrambleGameTeacherClasses_subscriber_v1';
+        const MAX_CLASSES = 6;
+        const DEFAULT_SENTENCES = [
+            'The tiger sleeps under the tree.',
+            'Monkeys jump from branch to branch.',
+            'The jungle is full of green leaves.',
+            'Birds sing loudly in the morning.',
+            'Students work together to win the game.'
+        ];
+
+        const pages = ['main-page', 'teacher-page', 'how-page'];
+        const arena = document.getElementById('game-arena');
+        let editingClassId = null;
+        let animationFrameId = null;
+
+        let teacherData = {
+            classes: [],
+            selectedClassId: null
+        };
+
+        let state = {
+            selectedClass: null,
+            sentences: [],
+            round: 0,
+            teams: [],
+            timeLeft: 0,
+            timeLimit: 30,
+            interval: null,
+            bubbles: [],
+            gameActive: false,
+            answered: false
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTeacherData();
+            renderClassList();
+            document.getElementById('answer-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') checkTurnAnswer();
+            });
+        });
+
+        function showPage(pageId) {
+            pages.forEach(id => document.getElementById(id).classList.toggle('active', id === pageId));
+            document.getElementById('game-shell').classList.remove('active');
+            if (pageId === 'teacher-page') renderClassList();
+        }
+
+        function hidePagesForGame() {
+            pages.forEach(id => document.getElementById(id).classList.remove('active'));
+            document.getElementById('game-shell').classList.add('active');
+        }
+
+        function setMessage(id, text, color) {
+            const el = document.getElementById(id);
+            el.textContent = text || '';
+            el.style.color = color || '#8a3b00';
+            if (text) setTimeout(() => { if (el.textContent === text) el.textContent = ''; }, 4500);
+        }
+
+        function loadTeacherData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.classes)) {
+                        teacherData.classes = parsed.classes.filter(Boolean).slice(0, MAX_CLASSES);
+                        teacherData.selectedClassId = parsed.selectedClassId || null;
+                    }
+                }
+            } catch (e) {
+                console.warn('Could not load localStorage data.', e);
+                teacherData = { classes: [], selectedClassId: null };
+            }
+            syncSelectedStatus();
+        }
+
+        function saveTeacherData() {
+            syncSelectedStatus();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(teacherData));
+        }
+
+        function syncSelectedStatus() {
+            teacherData.classes.forEach(cls => cls.selected = cls.id === teacherData.selectedClassId);
+            if (teacherData.selectedClassId && !teacherData.classes.some(cls => cls.id === teacherData.selectedClassId)) {
+                teacherData.selectedClassId = null;
+            }
+        }
+
+        function openTeacherPanel() {
+            loadTeacherData();
+            renderClassList();
+            showPage('teacher-page');
+        }
+
+        function openTeacherPanelFromGame() {
+            pauseGameTimer();
+            openTeacherPanel();
+        }
+
+        function renderClassList() {
+            const list = document.getElementById('saved-class-list');
+            syncSelectedStatus();
+            if (!teacherData.classes.length) {
+                list.innerHTML = '<div class="empty-state">No saved class yet. Add your first class below.</div>';
+                return;
+            }
+
+            list.innerHTML = teacherData.classes.map(cls => {
+                const sentenceCount = Array.isArray(cls.sentences) ? cls.sentences.length : 0;
+                const selectedLabel = cls.id === teacherData.selectedClassId ? '✅ Selected for Game' : 'Select for Game';
+                return `
+                    <div class="class-item ${cls.id === teacherData.selectedClassId ? 'selected' : ''}">
+                        <div class="class-title">${escapeHtml(cls.name)}</div>
+                        <div class="class-meta">
+                            Sentences: <strong>${sentenceCount}</strong><br>
+                            Timer: <strong>${Number(cls.timeLimit) || 30}s</strong><br>
+                            Teams: <strong>${Number(cls.teams) || 2}</strong>
+                        </div>
+                        <div class="class-actions">
+                            <button class="btn btn-small btn-green" onclick="selectClass('${cls.id}')">${selectedLabel}</button>
+                            <button class="btn btn-small btn-blue" onclick="editClass('${cls.id}')">Edit</button>
+                            <button class="btn btn-small btn-red" onclick="deleteClass('${cls.id}')">Delete</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function saveClassFromForm() {
+            const name = document.getElementById('class-name-input').value.trim();
+            const sentences = document.getElementById('sentences-input').value
+                .split('\n')
+                .map(s => s.trim())
+                .filter(Boolean);
+            const teams = clamp(parseInt(document.getElementById('team-count-select').value, 10) || 2, 1, 5);
+            const timeLimit = clamp(parseInt(document.getElementById('time-limit-input').value, 10) || 30, 5, 300);
+            const shouldSelect = document.getElementById('selected-after-save').value === 'yes';
+
+            if (!name) return setMessage('teacher-message', 'Please enter a class name.');
+            if (!sentences.length) return setMessage('teacher-message', 'Please add at least one sentence.');
+
+            if (!editingClassId && teacherData.classes.length >= MAX_CLASSES) {
+                return setMessage('teacher-message', 'Subscriber version allows up to 6 saved classes only.');
+            }
+
+            if (editingClassId) {
+                const cls = teacherData.classes.find(c => c.id === editingClassId);
+                if (!cls) return setMessage('teacher-message', 'This class could not be found.');
+                cls.name = name;
+                cls.sentences = sentences;
+                cls.teams = teams;
+                cls.timeLimit = timeLimit;
+                cls.updatedAt = new Date().toISOString();
+                if (shouldSelect) teacherData.selectedClassId = cls.id;
+                setMessage('teacher-message', 'Class updated and saved successfully!', '#0d6b35');
+            } else {
+                const id = 'class_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+                const newClass = { id, name, sentences, teams, timeLimit, selected: false, createdAt: new Date().toISOString() };
+                teacherData.classes.push(newClass);
+                if (shouldSelect || !teacherData.selectedClassId) teacherData.selectedClassId = id;
+                setMessage('teacher-message', 'Class saved successfully!', '#0d6b35');
+            }
+
+            saveTeacherData();
+            clearClassForm(false);
+            renderClassList();
+        }
+
+        function clearClassForm(showMsg = true) {
+            editingClassId = null;
+            document.getElementById('form-title').textContent = 'Add New Class';
+            document.getElementById('class-name-input').value = '';
+            document.getElementById('team-count-select').value = '2';
+            document.getElementById('time-limit-input').value = '30';
+            document.getElementById('selected-after-save').value = 'yes';
+            document.getElementById('sentences-input').value = '';
+            if (showMsg) setMessage('teacher-message', 'Form cleared.');
+        }
+
+        function editClass(id) {
+            const cls = teacherData.classes.find(c => c.id === id);
+            if (!cls) return;
+            editingClassId = id;
+            document.getElementById('form-title').textContent = 'Edit Saved Class';
+            document.getElementById('class-name-input').value = cls.name || '';
+            document.getElementById('team-count-select').value = String(clamp(Number(cls.teams) || 2, 1, 5));
+            document.getElementById('time-limit-input').value = String(clamp(Number(cls.timeLimit) || 30, 5, 300));
+            document.getElementById('selected-after-save').value = cls.id === teacherData.selectedClassId ? 'yes' : 'no';
+            document.getElementById('sentences-input').value = (cls.sentences || []).join('\n');
+            setMessage('teacher-message', 'Editing this class. Make your changes and click Save Class.', '#0d6b35');
+            document.getElementById('class-name-input').focus();
+        }
+
+        function deleteClass(id) {
+            const cls = teacherData.classes.find(c => c.id === id);
+            if (!cls) return;
+            const ok = confirm(`Delete "${cls.name}"? This will remove its saved sentences and settings from this browser.`);
+            if (!ok) return;
+            teacherData.classes = teacherData.classes.filter(c => c.id !== id);
+            if (teacherData.selectedClassId === id) teacherData.selectedClassId = teacherData.classes[0]?.id || null;
+            if (editingClassId === id) clearClassForm(false);
+            saveTeacherData();
+            renderClassList();
+            setMessage('teacher-message', 'Class deleted.', '#9b2e1b');
+        }
+
+        function selectClass(id) {
+            const cls = teacherData.classes.find(c => c.id === id);
+            if (!cls) return;
+            teacherData.selectedClassId = id;
+            saveTeacherData();
+            renderClassList();
+            setMessage('teacher-message', `${cls.name} is selected for the game.`, '#0d6b35');
+        }
+
+        function getSelectedClass() {
+            loadTeacherData();
+            return teacherData.classes.find(c => c.id === teacherData.selectedClassId) || null;
+        }
+
+        function playGameFromMain() {
+            const cls = getSelectedClass();
+            if (!cls || !Array.isArray(cls.sentences) || cls.sentences.filter(Boolean).length === 0) {
+                showPage('main-page');
+                return setMessage('main-message', 'Please set up the game first in the Teacher Panel.');
+            }
+            startGameNow(cls);
+        }
+
+        function startGameNow(cls) {
+            clearInterval(state.interval);
+            cancelAnimationFrame(animationFrameId);
+            hidePagesForGame();
+            state.selectedClass = cls;
+            state.sentences = shuffleArray((cls.sentences || []).filter(Boolean));
+            state.round = 0;
+            state.timeLimit = clamp(Number(cls.timeLimit) || 30, 5, 300);
+            const num = clamp(Number(cls.teams) || 2, 1, 5);
+            state.teams = Array.from({ length: num }, (_, i) => ({ id: i + 1, score: 0 }));
+            state.gameActive = true;
+            state.answered = false;
+            document.getElementById('game-over-view').style.display = 'none';
+            startRound();
+        }
+
+        function getActiveTeamIndex() {
+            if (state.teams.length === 0) return 0;
+            return state.round % state.teams.length;
+        }
+
+        function renderScores() {
+            const container = document.getElementById('scoreboard');
+            container.innerHTML = '';
+            const activeIdx = getActiveTeamIndex();
+            state.teams.forEach((team, i) => {
+                const card = document.createElement('div');
+                card.className = `team-card ${i === activeIdx && state.gameActive ? 'active-turn' : ''}`;
+                card.innerHTML = `
+                    <div><strong>TEAM ${team.id}</strong></div>
+                    <span class="score-val">${team.score}</span>
+                    <div class="score-tools">
+                        <button class="btn btn-score btn-red" aria-label="Subtract score from Team ${team.id}" onclick="adjustScore(${i}, -5)">−</button>
+                        <button class="btn btn-score btn-green" aria-label="Add score to Team ${team.id}" onclick="adjustScore(${i}, 5)">+</button>
+                    </div>`;
+                container.appendChild(card);
+            });
+        }
+
+        function adjustScore(index, amount) {
+            if (!state.teams[index]) return;
+            state.teams[index].score = Math.max(0, state.teams[index].score + amount);
+            renderScores();
+        }
+
+        function startRound() {
+            if (state.round >= state.sentences.length) return showGameOver();
+            state.answered = false;
+            clearInterval(state.interval);
+            cancelAnimationFrame(animationFrameId);
+            removeWordTiles();
+            renderScores();
+
+            const currentSentence = state.sentences[state.round];
+            const words = shuffleWords(currentSentence);
+            createWordTiles(words);
+
+            const activeTeam = state.teams[getActiveTeamIndex()];
+            document.getElementById('active-team-prompt').textContent = `TEAM ${activeTeam.id}: Unscramble the sentence from "${state.selectedClass.name}".`;
+            document.getElementById('answer-input').value = '';
+            document.getElementById('answer-input').disabled = false;
+            document.getElementById('answer-input').focus();
+            document.getElementById('round-info').textContent = `Sentence ${state.round + 1} of ${state.sentences.length}`;
+            state.timeLeft = state.timeLimit;
+            updateTimerDisplay();
+            state.interval = setInterval(tickTimer, 1000);
+            animateWordTiles();
+        }
+
+        function tickTimer() {
+            if (!state.gameActive || state.answered) return;
+            state.timeLeft -= 1;
+            updateTimerDisplay();
+            if (state.timeLeft <= 0) {
+                clearInterval(state.interval);
+                state.answered = true;
+                showFeedback('TIME UP! ⏰', '#ffe680');
+                setTimeout(() => nextRound(false), 1300);
+            }
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timer').textContent = Math.max(0, state.timeLeft);
+        }
+
+        function pauseGameTimer() {
+            clearInterval(state.interval);
+            cancelAnimationFrame(animationFrameId);
+        }
+
+        function removeWordTiles() {
+            state.bubbles.forEach(b => b.el.remove());
+            state.bubbles = [];
+        }
+
+        function shuffleWords(sentence) {
+            const words = sentence.trim().split(/\s+/).filter(Boolean);
+            if (words.length <= 1) return words;
+            let scrambled = words.slice();
+            let attempts = 0;
+            do {
+                scrambled = shuffleArray(words.slice());
+                attempts++;
+            } while (attempts < 10 && scrambled.join(' ') === words.join(' '));
+            return scrambled;
+        }
+
+        function createWordTiles(words) {
+            const arenaRect = arena.getBoundingClientRect();
+            const safeWidth = Math.max(220, arenaRect.width - 180);
+            const safeHeight = Math.max(170, arenaRect.height - 90);
+
+            words.forEach((word, index) => {
+                const tile = document.createElement('div');
+                tile.className = 'word-bubble';
+                tile.textContent = word;
+                arena.appendChild(tile);
+
+                const data = {
+                    el: tile,
+                    anchorX: 18 + Math.random() * safeWidth,
+                    anchorY: 54 + Math.random() * safeHeight,
+                    driftX: (Math.random() > .5 ? 1 : -1) * (0.18 + Math.random() * 0.24),
+                    driftY: (Math.random() > .5 ? 1 : -1) * (0.12 + Math.random() * 0.20),
+                    phaseX: Math.random() * Math.PI * 2,
+                    phaseY: Math.random() * Math.PI * 2,
+                    speed: 0.45 + Math.random() * 0.22,
+                    ampX: 10 + Math.random() * 12,
+                    ampY: 6 + Math.random() * 10,
+                    dragging: false,
+                    pointerId: null
+                };
+                makeDraggable(data);
+                state.bubbles.push(data);
+            });
+        }
+
+        function animateWordTiles() {
+            if (!state.gameActive || state.round >= state.sentences.length) return;
+            const time = performance.now() / 1000;
+            const arenaWidth = arena.clientWidth;
+            const arenaHeight = arena.clientHeight;
+
+            state.bubbles.forEach(b => {
+                const maxX = Math.max(0, arenaWidth - b.el.offsetWidth - 8);
+                const maxY = Math.max(0, arenaHeight - b.el.offsetHeight - 8);
+
+                if (!b.dragging) {
+                    b.anchorX += b.driftX;
+                    b.anchorY += b.driftY;
+                    if (b.anchorX <= 6 || b.anchorX >= maxX) b.driftX *= -1;
+                    if (b.anchorY <= 42 || b.anchorY >= maxY) b.driftY *= -1;
+                    b.anchorX = clamp(b.anchorX, 6, maxX);
+                    b.anchorY = clamp(b.anchorY, 42, maxY);
+                }
+
+                const waterX = Math.sin(time * b.speed + b.phaseX) * b.ampX;
+                const waterY = Math.cos(time * (b.speed * .86) + b.phaseY) * b.ampY;
+                const x = clamp(b.anchorX + waterX, 6, maxX);
+                const y = clamp(b.anchorY + waterY, 42, maxY);
+                const rotate = Math.sin(time * .55 + b.phaseX) * 1.8;
+                b.el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rotate}deg)`;
+            });
+            animationFrameId = requestAnimationFrame(animateWordTiles);
+        }
+
+        function makeDraggable(b) {
+            b.el.addEventListener('pointerdown', (e) => {
+                b.dragging = true;
+                b.pointerId = e.pointerId;
+                b.el.setPointerCapture(e.pointerId);
+                b.el.style.zIndex = 30;
+                const rect = arena.getBoundingClientRect();
+                b.offsetX = e.clientX - rect.left - b.anchorX;
+                b.offsetY = e.clientY - rect.top - b.anchorY;
+            });
+
+            b.el.addEventListener('pointermove', (e) => {
+                if (!b.dragging || e.pointerId !== b.pointerId) return;
+                const rect = arena.getBoundingClientRect();
+                b.anchorX = clamp(e.clientX - rect.left - b.offsetX, 6, Math.max(6, arena.clientWidth - b.el.offsetWidth - 8));
+                b.anchorY = clamp(e.clientY - rect.top - b.offsetY, 42, Math.max(42, arena.clientHeight - b.el.offsetHeight - 8));
+            });
+
+            const stopDrag = (e) => {
+                if (e.pointerId !== b.pointerId) return;
+                b.dragging = false;
+                b.pointerId = null;
+                b.el.style.zIndex = 4;
+            };
+            b.el.addEventListener('pointerup', stopDrag);
+            b.el.addEventListener('pointercancel', stopDrag);
+        }
+
+        function checkTurnAnswer() {
+            if (!state.gameActive || state.answered) return;
+            const currentSentence = state.sentences[state.round];
+            if (!currentSentence) return nextRound(false);
+
+            const input = document.getElementById('answer-input').value.trim();
+            if (!input) {
+                showFeedback('TYPE YOUR ANSWER ✏️', '#ffe680');
+                return;
+            }
+
+            const correct = normalizeSentence(currentSentence);
+            const userAnswer = normalizeSentence(input);
+            const activeIdx = getActiveTeamIndex();
+            state.answered = true;
+            clearInterval(state.interval);
+
+            if (userAnswer === correct) {
+                state.teams[activeIdx].score += 10;
+                renderScores();
+                showFeedback('CORRECT! ✅ +10', '#7cff8c');
+                playTone(660, 0.08);
+                setTimeout(() => playTone(880, 0.11), 85);
+            } else {
+                showFeedback('TRY AGAIN NEXT TURN ❌', '#ff9a87');
+                playTone(210, 0.14);
+            }
+
+            document.getElementById('answer-input').disabled = true;
+            setTimeout(() => nextRound(false), 1800);
+        }
+
+        function nextRound(skipFeedback = false, manual = false) {
+            if (!state.gameActive) return;
+            clearInterval(state.interval);
+            if (manual && !skipFeedback) showFeedback('NEXT TURN ➡️', '#ffe680');
+            state.round += 1;
+            setTimeout(() => startRound(), manual ? 700 : 0);
+        }
+
+        function showGameOver() {
+            clearInterval(state.interval);
+            cancelAnimationFrame(animationFrameId);
+            state.gameActive = false;
+            removeWordTiles();
+            renderScores();
+            document.getElementById('answer-input').disabled = true;
+            document.getElementById('game-over-view').style.display = 'flex';
+            const highest = Math.max(...state.teams.map(t => t.score));
+            const winners = state.teams.filter(t => t.score === highest);
+            const names = winners.map(t => `Team ${t.id}`).join(', ');
+            const result = winners.length > 1
+                ? `It's a tie! Winners: ${names} with ${highest} points.`
+                : `Winner: ${names} with ${highest} points!`;
+            document.getElementById('winner-text').textContent = `Game Finished! ${result}`;
+        }
+
+        function showFeedback(text, color) {
+            const fb = document.getElementById('feedback');
+            fb.textContent = text;
+            fb.style.color = color;
+            fb.style.display = 'block';
+            fb.style.animation = 'none';
+            void fb.offsetWidth;
+            fb.style.animation = 'feedbackPop .45s ease both';
+            setTimeout(() => { if (fb.textContent === text) fb.style.display = 'none'; }, 1600);
+        }
+
+        function resetCurrentGame() {
+            if (!state.selectedClass) return playGameFromMain();
+            if (!confirm('Reset this game and start again from the first sentence?')) return;
+            startGameNow(state.selectedClass);
+        }
+
+        function confirmBackToMain() {
+            pauseGameTimer();
+            showPage('main-page');
+        }
+
+        function normalizeSentence(text) {
+            return String(text)
+                .toLowerCase()
+                .replace(/[.,!?;:'"“”‘’()\[\]{}]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function clamp(value, min, max) {
+            return Math.max(min, Math.min(max, value));
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function playTone(freq, duration) {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration + 0.02);
+                setTimeout(() => ctx.close(), (duration + 0.08) * 1000);
+            } catch (e) {
+                // Sound is optional and safely ignored if the browser blocks audio.
+            }
+        }
+    </script>
+</body>
+</html>
